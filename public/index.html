@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Squash Matches</title>
+  <link rel="stylesheet" href="styles/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Squash Matches</h1>
+
+    <div class="search-wrap">
+      <select id="search-mode" title="Modo de búsqueda">
+        <option value="location" selected>Ubicación</option>
+        <option value="category">Categoría</option>
+      </select>
+
+      <input id="place-input" type="text" placeholder="Buscar club / zona…" autocomplete="off" />
+
+      <select id="category-select" class="hidden" title="Seleccionar categoría">
+        <option value="">Todas</option>
+        <optgroup label="Género">
+          <option value="Caballeros">Caballeros</option>
+          <option value="Damas">Damas</option>
+        </optgroup>
+        <optgroup label="División">
+          <option value="Primera">Primera</option>
+          <option value="Segunda">Segunda</option>
+          <option value="Tercera">Tercera</option>
+          <option value="Cuarta">Cuarta</option>
+          <option value="Quinta">Quinta</option>
+          <option value="Sexta">Sexta</option>
+          <option value="Principiantes">Principiantes</option>
+        </optgroup>
+      </select>
+
+      <button id="loc-btn" title="Usar mi ubicación">📍</button>
+
+      <!-- Estado (solo etiqueta) -->
+      <div id="auth-status" class="auth-status">
+        <span id="auth-user-label">Anónimo</span>
+      </div>
+
+      <!-- Perfil -->
+      <button id="profile-btn" class="btn ghost" title="Perfil">👤 Perfil</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="map-col">
+      <div id="map"></div>
+    </section>
+    <aside class="list-col">
+      <ul id="matches-list"></ul>
+    </aside>
+  </main>
+
+  <!-- FAB crear partido -->
+  <button id="fab-create" class="fab" aria-label="Crear partido">＋</button>
+
+  <!-- Modal: Crear partido -->
+  <div id="create-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Crear partido</h2>
+        <button class="icon-btn" id="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="create-form" class="form-grid">
+        <div class="field">
+          <label for="match-owner" class="lbl">Tu nombre</label>
+          <input id="match-owner" type="text" placeholder="Ej.: Tomás" required />
+        </div>
+
+        <div class="field col-2">
+          <label for="match-place" class="lbl">Lugar</label>
+          <input id="match-place" type="text" placeholder="Club o dirección (elige una sugerencia)" required />
+        </div>
+
+        <div class="field">
+          <label for="match-gender" class="lbl">Categoría</label>
+          <select id="match-gender" required>
+            <option value="Caballeros" selected>Caballeros</option>
+            <option value="Damas">Damas</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="match-division" class="lbl">División</label>
+          <select id="match-division" required>
+            <option value="Primera">Primera</option>
+            <option value="Segunda">Segunda</option>
+            <option value="Tercera">Tercera</option>
+            <option value="Cuarta">Cuarta</option>
+            <option value="Quinta">Quinta</option>
+            <option value="Sexta">Sexta</option>
+            <option value="Principiantes">Principiantes</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="match-date" class="lbl">Día</label>
+          <input id="match-date" type="date" required />
+        </div>
+
+        <div class="field">
+          <label for="match-time" class="lbl">Hora</label>
+          <input id="match-time" type="time" required />
+        </div>
+
+        <div class="field col-2">
+          <label for="match-contact" class="lbl">Contacto (opcional)</label>
+          <input id="match-contact" type="text" placeholder="wa.me/54911..., @instagram..." />
+        </div>
+
+        <div class="modal-actions col-2">
+          <button type="button" id="modal-cancel" class="btn ghost">Cancelar</button>
+          <button type="submit" class="btn primary">Guardar</button>
+        </div>
+      </form>
+
+      <p class="hint">✳️ Usá una sugerencia en <b>Lugar</b> para obtener coordenadas y que el partido aparezca en el mapa.</p>
+    </div>
+  </div>
+
+  <!-- Modal: Perfil (incluye Auth) -->
+  <aside id="profile-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card profile-card">
+      <div class="modal-head">
+        <h2>Tu perfil</h2>
+        <button class="icon-btn" id="profile-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="profile-form" class="profile-grid">
+        <div class="avatar-col">
+          <label class="lbl">Foto</label>
+
+          <div class="avatar-box">
+            <img id="profile-avatar" alt="Tu foto" />
+          </div>
+
+          <!-- file input estilizado -->
+          <div class="file-picker">
+            <input id="profile-photo" type="file" accept="image/*" />
+            <label for="profile-photo" class="btn">Seleccionar imagen</label>
+            <span id="file-name" class="file-name">Ningún archivo seleccionado</span>
+          </div>
+        </div>
+
+        <div class="info-col">
+          <div class="two-cols">
+            <div class="field">
+              <label class="lbl" for="profile-name">Nombre</label>
+              <input id="profile-name" type="text" placeholder="Tu nombre" />
+            </div>
+            <div class="field">
+              <label class="lbl" for="profile-lastname">Apellido</label>
+              <input id="profile-lastname" type="text" placeholder="Tu apellido" />
+            </div>
+          </div>
+
+          <!-- Bloque Auth dentro del perfil (solo si anónimo) -->
+          <div id="profile-auth-block" class="col-2 hidden">
+            <div class="field">
+              <label class="lbl" for="profile-email">Email</label>
+              <input id="profile-email" type="email" placeholder="tucorreo@ejemplo.com" />
+            </div>
+            <div class="field">
+              <label class="lbl" for="profile-pass">Contraseña</label>
+              <input id="profile-pass" type="password" placeholder="Mínimo 6 caracteres" />
+            </div>
+            <p class="hint">Estás en modo invitado. Completá email y contraseña y tocá <b>Guardar</b> para crear la cuenta y guardar tu perfil.</p>
+          </div>
+
+          <!-- Si logueado, el email editable aparece acá -->
+          <div id="profile-email-logged" class="field hidden">
+            <label class="lbl" for="profile-email-2">Email</label>
+            <input id="profile-email-2" type="email" placeholder="tucorreo@ejemplo.com" />
+          </div>
+
+          <div class="field">
+            <label class="lbl" for="profile-phone">Teléfono</label>
+            <input id="profile-phone" type="text" placeholder="+54 9 ..." />
+          </div>
+
+          <div class="two-cols">
+            <div class="field">
+              <label class="lbl" for="profile-gender">Categoría</label>
+              <select id="profile-gender">
+                <option value="Caballeros">Caballeros</option>
+                <option value="Damas">Damas</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="lbl" for="profile-division">División</label>
+              <select id="profile-division">
+                <option value="Primera">Primera</option>
+                <option value="Segunda">Segunda</option>
+                <option value="Tercera">Tercera</option>
+                <option value="Cuarta">Cuarta</option>
+                <option value="Quinta">Quinta</option>
+                <option value="Sexta">Sexta</option>
+                <option value="Principiantes">Principiantes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="lbl" for="profile-fav">Ubicación favorita</label>
+            <select id="profile-fav">
+              <option value="">— Seleccionar —</option>
+            </select>
+          </div>
+        </div>
+      </form>
+
+      <hr class="sep" />
+
+      <section class="favorites">
+        <div class="fav-head">
+          <h3>Ubicaciones favoritas</h3>
+          <div class="fav-actions">
+            <input id="fav-input" type="text" placeholder="Agregar por nombre / dirección" />
+            <button id="fav-add" class="btn">Agregar</button>
+            <button id="fav-add-center" class="btn ghost" title="Usar centro del mapa">+ centro del mapa</button>
+          </div>
+        </div>
+        <ul id="fav-list" class="fav-list"></ul>
+      </section>
+
+      <div class="modal-actions">
+        <button id="profile-logout" class="btn ghost hidden" type="button">Cerrar sesión</button>
+        <div style="flex:1"></div>
+        <button id="profile-cancel" class="btn ghost" type="button">Cerrar</button>
+        <button id="profile-save" class="btn primary" type="button">Guardar</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="scripts/app.js" defer></script>
+  <script src="scripts/google-maps.js" defer></script>
+  <script type="module" src="scripts/firebase.js"></script>
+
+  <script
+    defer
+    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDE-FGZdWWNxO8qhdS5tWCeYtftjeI5hYA&libraries=places&callback=initMap"></script>
+</body>
+</html>
